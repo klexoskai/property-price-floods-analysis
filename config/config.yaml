@@ -1,0 +1,87 @@
+# Project Configuration
+# Property Price x Flood Risk Analysis — Bangkok, Thailand
+
+# Study area
+study_area:
+  city: Bangkok
+  country: Thailand
+  bbox:  # Bounding box [west, south, east, north]
+    west: 100.3
+    south: 13.5
+    east: 100.9
+    north: 13.95
+  crs: "EPSG:4326"
+  projected_crs: "EPSG:32647"  # UTM Zone 47N for Thailand
+
+# Data sources
+data:
+  property:
+    kaggle_dataset: "polartech/200k-homes-for-sale-in-thailand"
+    raw_path: "data/raw/thailand_properties.csv"
+    processed_path: "data/processed/bangkok_properties.parquet"
+
+  flood:
+    gee_collection: "JRC/CEMS_GLOFAS/FloodHazard/v2_1"
+    return_periods: [10, 20, 50, 100]
+    primary_return_period: 100  # years
+    processed_path: "data/processed/bangkok_flood_features.parquet"
+
+  elevation:
+    gee_collection: "USGS/SRTMGL1_003"
+    band: "elevation"
+
+  waterways:
+    osm_tags:
+      waterway: ["river", "canal", "drain"]
+
+# Feature engineering
+features:
+  property:
+    - floor_area_sqm
+    - bedrooms
+    - bathrooms
+    - property_type
+    - district
+  flood:
+    - flood_depth_100yr
+    - elevation_m
+    - hand_m
+    - distance_to_waterway_m
+    - flood_zone_binary
+  location:
+    - latitude
+    - longitude
+
+# Modeling
+model:
+  target: price_per_sqm
+  algorithm: lightgbm
+  hyperparameters:
+    n_estimators: 500
+    learning_rate: 0.05
+    max_depth: 7
+    num_leaves: 63
+    min_child_samples: 20
+    subsample: 0.8
+    colsample_bytree: 0.8
+    reg_alpha: 0.1
+    reg_lambda: 0.1
+  cv:
+    n_splits: 5
+    strategy: spatial  # group by district to avoid spatial leakage
+  random_state: 42
+
+# Visualization
+visualization:
+  kepler:
+    map_style: dark
+    center_lat: 13.75
+    center_lon: 100.52
+    zoom: 11
+  price_gradient:
+    low_color: [255, 255, 178]   # light yellow
+    high_color: [189, 0, 38]     # dark red
+  flood_gradient:
+    low_color: [178, 226, 226]   # light teal
+    high_color: [0, 68, 136]     # dark blue
+  output_path: "outputs/bangkok_flood_property_map.html"
